@@ -42,10 +42,11 @@ ANTHROPIC_BODY() { printf '{"model":"%s","max_tokens":8,"messages":[{"role":"use
 
 # Prints "<http_code> <seconds>"; body goes to the log.
 http_probe() { # curl args...
-  local out
-  out="$(curl -sS -m "$TIMEOUT" -o /tmp/rsi_probe_body.$$ -w '%{http_code} %{time_total}' "$@" 2>>"$LOG")" || out="000 0"
-  { echo "--- response body:"; head -c 600 /tmp/rsi_probe_body.$$ 2>/dev/null; echo; } >>"$LOG"
-  rm -f /tmp/rsi_probe_body.$$
+  local out body
+  body="$(mktemp "${TMPDIR:-/tmp}/rsi_probe.XXXXXX")"
+  out="$(curl -sS -m "$TIMEOUT" -o "$body" -w '%{http_code} %{time_total}' "$@" 2>>"$LOG")" || out="000 0"
+  { echo "--- response body:"; head -c 600 "$body" 2>/dev/null; echo; } >>"$LOG"
+  rm -f "$body"
   echo "$out"
 }
 judge_http() { # name "<code> <secs>"
@@ -61,7 +62,9 @@ GIT_SHA="$(git -C "$SCRIPT_DIR" rev-parse --short HEAD 2>/dev/null || echo unkno
 GIT_DIRTY="$(git -C "$SCRIPT_DIR" status --porcelain 2>/dev/null | wc -l | tr -d ' ')"
 
 CORES="$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo '?')"
-MEM_GB="$(free -g 2>/dev/null | awk '/^Mem:/{print $2}')"; MEM_GB="${MEM_GB:-?}"
+MEM_GB="$(free -g 2>/dev/null | awk '/^Mem:/{print $2}')"
+[ -n "$MEM_GB" ] || MEM_GB="$(sysctl -n hw.memsize 2>/dev/null | awk '{printf "%d", $1/1073741824}')"
+MEM_GB="${MEM_GB:-?}"
 
 DOCKER_ROOT=""
 if have docker && docker info >/dev/null 2>&1; then
