@@ -76,6 +76,7 @@ re-run. Expect a long run: building each repository's environment takes many mod
 | Variable | Default | Meaning |
 |---|---|---|
 | `RSI_P1_LLM_API` | `auto` | `openai`, `anthropic`, or `auto` (Anthropic format if set, else OpenAI) |
+| `RSI_P1_MODEL` | `claude-sonnet-5-5` | Model used for generation (environment build and problem statements). Set to an empty string to use `RSI_ANTHROPIC_MODEL` / `RSI_OPENAI_MODEL` |
 | `RSI_P1_REPOS` | `pallets/click encode/httpx` | Space-separated `owner/name` list |
 | `RSI_P1_PIPELINES` | `pr_runtime commit_runtime` | Pipelines to run for each repository |
 | `RSI_P1_LIMIT` | `30` | Candidates (PRs or commits) examined per run |

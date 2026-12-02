@@ -43,6 +43,10 @@ else
   LLM_BASE="${RSI_OPENAI_BASE_URL:-}"; LLM_MODEL="${RSI_OPENAI_MODEL:-}"
   LLM_KEY="${RSI_OPENAI_API_KEY:-}"; LLM_KEY_VAR="RSI_OPENAI_API_KEY"
 fi
+# Generation needs a stronger model than the one-word probe does, so phase 1 has its own
+# model setting. Set RSI_P1_MODEL to an empty string to fall back to the probe's model.
+P1_MODEL="${RSI_P1_MODEL-claude-sonnet-5-5}"
+[ -n "$P1_MODEL" ] && LLM_MODEL="$P1_MODEL"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 R2E="$VENV_DIR/bin/repo2rlenv"
