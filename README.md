@@ -82,7 +82,7 @@ re-run. Expect a long run: building each repository's environment takes many mod
 | `RSI_P1_SINCE_DAYS` | `180` | Only candidates newer than this many days |
 | `RSI_P1_FRESH_STAGES` | `auto` | `pr_runtime` validation in fresh containers; `auto` uses it when the installed version supports it |
 | `RSI_P1_GEN_TIMEOUT_MIN` | `120` | Time allowed for one repository and pipeline |
-| `RSI_P1_MAX_SPEND_USD` | `20` | Repo2RLEnv spend cap for each generate call (one repository and pipeline); `0` means no cap |
+| `RSI_P1_MAX_SPEND_USD` | `200` | Repo2RLEnv spend cap for each generate call (one repository and pipeline); `0` means no cap |
 | `RSI_P1_CONTROLS` | `1` | `0` skips the oracle and no-op runs |
 | `RSI_P1_CONCURRENCY` | `4` | Parallel control trials |
 | `RSI_P1_FORCE` | `0` | `1` discards earlier results and redoes everything |

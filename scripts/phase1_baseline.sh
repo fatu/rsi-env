@@ -20,7 +20,7 @@ LIMIT="${RSI_P1_LIMIT:-30}"
 SINCE_DAYS="${RSI_P1_SINCE_DAYS:-180}"
 FRESH_STAGES="${RSI_P1_FRESH_STAGES:-auto}"     # pr_runtime only: auto | true | false
 GEN_TIMEOUT_MIN="${RSI_P1_GEN_TIMEOUT_MIN:-120}" # per repo x pipeline
-MAX_SPEND_USD="${RSI_P1_MAX_SPEND_USD:-20}"      # Repo2RLEnv spend cap per generate call; 0 = no cap
+MAX_SPEND_USD="${RSI_P1_MAX_SPEND_USD:-200}"     # Repo2RLEnv spend cap per generate call; 0 = no cap
 CONTROLS="${RSI_P1_CONTROLS:-1}"                 # 1 = run oracle and nop
 CONCURRENCY="${RSI_P1_CONCURRENCY:-4}"
 FORCE="${RSI_P1_FORCE:-0}"
