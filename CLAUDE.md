@@ -2,20 +2,23 @@
 
 ## Where code is written and where it runs
 
-This repository is edited in one place and run in another.
+This repository is edited in exactly one checkout and run in others.
 
-- **The laptop checkout is the only place code is written.** Commits and pushes come from there.
-- **A server checkout only pulls and runs.** If you are working in a checkout on the
-  server, do not edit, commit or push. Two sides committing makes the histories diverge,
-  and the server has no way to send files back except photos of the screen.
+- **The writing checkout is the one that contains a `.writer` file** at its root. That
+  file is gitignored and exists in one place only. Commits and pushes come from there.
+- **Every other checkout only pulls and runs**, whatever machine it is on: a server, a
+  second laptop, anything. If there is no `.writer` file next to this document, do not
+  edit, commit or push, and do not offer to write the next script. Two sides committing
+  makes the histories diverge, and the plan and research notes that the scripts are
+  designed from are not in this repository.
 
-On the server, the job is:
+In a run-only checkout, the job is:
 
 1. `git pull`, then run the script you were asked to run.
 2. Show the final summary screen as it is. Do not paraphrase the numbers.
 3. If something fails, find the cause in the log (`~/.rsi-env/logs/`) and report it:
    the failing check, the relevant log lines, and what you think the fix is. The fix
-   itself is made on the laptop.
+   itself is made in the writing checkout.
 
 A local, uncommitted change to test a hypothesis is fine when it is the fastest way to
 find a cause. Say exactly what you changed, and undo it with `git checkout -- <file>`
