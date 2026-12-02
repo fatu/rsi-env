@@ -7,7 +7,8 @@ Generation is done by [Repo2RLEnv](https://github.com/huggingface/Repo2RLEnv); t
 under [Harbor](https://github.com/harbor-framework/harbor). This repository adds the parts
 needed to run them on one box and to check the generated tasks locally.
 
-Status: early. Only the phase 0 probe exists.
+Status: early. Phase 0 (probe) and phase 1 (baseline) scripts exist; phase 1 has not
+been run on a real server yet.
 
 ## Phase 0 — probe the server
 
@@ -49,3 +50,35 @@ summary shows only whether each is set.
 
 A check that cannot run because a setting is missing is reported as `SKIP`, not `PASS`.
 The script exits non-zero if any check fails.
+
+## Phase 1 — baseline on public repositories
+
+Runs Repo2RLEnv's two stable pipelines (`pr_runtime`, `commit_runtime`) unchanged on
+public repositories, then runs the two controls on every generated task: the reference
+solution should score 1 and a no-op agent should score 0. The output is the yield and
+the reasons candidates were dropped, on this machine with this model.
+
+```bash
+git pull
+bash scripts/phase1_baseline.sh            # same RSI_OPENAI_* variables as phase 0
+RSI_P1_DRY_RUN=1 bash scripts/phase1_baseline.sh   # print the commands only
+```
+
+It needs the OpenAI-compatible endpoint (`RSI_OPENAI_BASE_URL`, `RSI_OPENAI_MODEL`); the
+Anthropic settings are not used in this phase. Finished steps are not repeated on a
+re-run. Expect a long run: building each repository's environment takes many model calls.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RSI_P1_REPOS` | `pallets/click encode/httpx` | Space-separated `owner/name` list |
+| `RSI_P1_PIPELINES` | `pr_runtime commit_runtime` | Pipelines to run for each repository |
+| `RSI_P1_LIMIT` | `30` | Candidates (PRs or commits) examined per run |
+| `RSI_P1_SINCE_DAYS` | `180` | Only candidates newer than this many days |
+| `RSI_P1_FRESH_STAGES` | `auto` | `pr_runtime` validation in fresh containers; `auto` uses it when the installed version supports it |
+| `RSI_P1_GEN_TIMEOUT_MIN` | `120` | Time allowed for one repository and pipeline |
+| `RSI_P1_MAX_SPEND_USD` | `0` | Repo2RLEnv spend cap; `0` means no cap |
+| `RSI_P1_CONTROLS` | `1` | `0` skips the oracle and no-op runs |
+| `RSI_P1_CONCURRENCY` | `4` | Parallel control trials |
+| `RSI_P1_FORCE` | `0` | `1` discards earlier results and redoes everything |
+| `RSI_P1_RUN_DIR` | `~/.rsi-env/runs/phase1` | Logs, tasks, control results, environment cache |
+| `RSI_MIN_FREE_GB` | `60` | The run stops before a step when free disk is below this |
