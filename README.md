@@ -1,7 +1,8 @@
 # rsi-env
 
 Tools for turning code repositories into verified coding-agent tasks and environments,
-on a single machine with local Docker and a self-hosted model endpoint.
+on a single machine with local Docker and an internal model endpoint (a self-hosted
+server or a company gateway; OpenAI or Anthropic API format).
 
 Generation is done by [Repo2RLEnv](https://github.com/huggingface/Repo2RLEnv); tasks run
 under [Harbor](https://github.com/harbor-framework/harbor). This repository adds the parts
@@ -60,16 +61,19 @@ the reasons candidates were dropped, on this machine with this model.
 
 ```bash
 git pull
-bash scripts/phase1_baseline.sh            # same RSI_OPENAI_* variables as phase 0
+bash scripts/phase1_baseline.sh            # same RSI_* variables as phase 0
 RSI_P1_DRY_RUN=1 bash scripts/phase1_baseline.sh   # print the commands only
 ```
 
-It needs the OpenAI-compatible endpoint (`RSI_OPENAI_BASE_URL`, `RSI_OPENAI_MODEL`); the
-Anthropic settings are not used in this phase. Finished steps are not repeated on a
+It uses the OpenAI-format endpoint when `RSI_OPENAI_*` is set, otherwise the
+Anthropic-format one (`RSI_ANTHROPIC_*`); `RSI_P1_LLM_API=openai|anthropic` forces one.
+Building a repository's environment is the hard part for the model, so use the strongest
+model the endpoint offers. Finished steps are not repeated on a
 re-run. Expect a long run: building each repository's environment takes many model calls.
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `RSI_P1_LLM_API` | `auto` | `openai`, `anthropic`, or `auto` (OpenAI format if set, else Anthropic) |
 | `RSI_P1_REPOS` | `pallets/click encode/httpx` | Space-separated `owner/name` list |
 | `RSI_P1_PIPELINES` | `pr_runtime commit_runtime` | Pipelines to run for each repository |
 | `RSI_P1_LIMIT` | `30` | Candidates (PRs or commits) examined per run |

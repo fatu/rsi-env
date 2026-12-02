@@ -10,6 +10,9 @@
 
 set -u
 
+# Non-interactive SSH sessions often lack the directory uv and gh install into.
+export PATH="$HOME/.local/bin:$PATH"
+
 REPO2RLENV_VERSION="${RSI_REPO2RLENV_VERSION:-0.9.7}"
 HARBOR_VERSION="${RSI_HARBOR_VERSION:-0.26.0}"
 VENV_DIR="${RSI_VENV_DIR:-$HOME/.rsi-env/venv}"
@@ -131,18 +134,25 @@ if [ -n "$ANTHROPIC_BASE" ] && [ -n "$ANTHROPIC_MODEL" ]; then
     -H "x-api-key: ${ANTHROPIC_KEY:-none}" -d "$(ANTHROPIC_BODY)")"
 else record "llm anthropic (host)" SKIP "RSI_ANTHROPIC_BASE_URL / RSI_ANTHROPIC_MODEL unset"; fi
 
-# The same call through LiteLLM, which is how repo2rlenv talks to the model.
-if [ "$PY_OK" = 1 ] && [ -n "$OPENAI_BASE" ] && [ -n "$OPENAI_MODEL" ]; then
-  if RSI_B="$OPENAI_BASE" RSI_M="$OPENAI_MODEL" RSI_K="${OPENAI_KEY:-none}" "$VENV_DIR/bin/python" - >>"$LOG" 2>&1 <<'PY'
+# The same calls through LiteLLM with the exact arguments repo2rlenv passes
+# (model "<provider>/<name>", api_base, api_key). This is the route generation uses.
+litellm_probe() { # check-name provider base model key
+  if [ "$PY_OK" != 1 ] || [ -z "$3" ] || [ -z "$4" ]; then
+    record "$1" SKIP "needs install + $2 settings"; return
+  fi
+  if RSI_P="$2" RSI_B="$3" RSI_M="$4" RSI_K="${5:-none}" "$VENV_DIR/bin/python" - >>"$LOG" 2>&1 <<'PY'
 import os, litellm
-r = litellm.completion(model="openai/" + os.environ["RSI_M"], api_base=os.environ["RSI_B"],
-                       api_key=os.environ["RSI_K"], max_tokens=8, timeout=60,
+r = litellm.completion(model=os.environ["RSI_P"] + "/" + os.environ["RSI_M"],
+                       api_base=os.environ["RSI_B"], api_key=os.environ["RSI_K"],
+                       max_tokens=16, timeout=60, num_retries=0,
                        messages=[{"role": "user", "content": "Reply with the word ok."}])
 print("litellm reply:", r.choices[0].message.content)
 PY
-  then record "llm via litellm" PASS "openai/<model> + api_base works"
-  else record "llm via litellm" FAIL "see log"; fi
-else record "llm via litellm" SKIP "needs install + openai settings"; fi
+  then record "$1" PASS "$2/<model> + api_base works"
+  else record "$1" FAIL "see log"; fi
+}
+litellm_probe "litellm openai" openai "$OPENAI_BASE" "$OPENAI_MODEL" "$OPENAI_KEY"
+litellm_probe "litellm anthropic" anthropic "$ANTHROPIC_BASE" "$ANTHROPIC_MODEL" "$ANTHROPIC_KEY"
 
 # -------------------------------------------------- model API, from container
 case "$OPENAI_BASE$ANTHROPIC_BASE" in

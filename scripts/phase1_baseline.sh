@@ -11,6 +11,9 @@
 
 set -u
 
+# Non-interactive SSH sessions often lack the directory uv and gh install into.
+export PATH="$HOME/.local/bin:$PATH"
+
 REPOS="${RSI_P1_REPOS:-pallets/click encode/httpx}"
 PIPELINES="${RSI_P1_PIPELINES:-pr_runtime commit_runtime}"
 LIMIT="${RSI_P1_LIMIT:-30}"
@@ -26,9 +29,18 @@ MIN_FREE_GB="${RSI_MIN_FREE_GB:-60}"
 VENV_DIR="${RSI_VENV_DIR:-$HOME/.rsi-env/venv}"
 RUN_DIR="${RSI_P1_RUN_DIR:-$HOME/.rsi-env/runs/phase1}"
 
-OPENAI_BASE="${RSI_OPENAI_BASE_URL:-}"
-OPENAI_MODEL="${RSI_OPENAI_MODEL:-}"
-OPENAI_KEY="${RSI_OPENAI_API_KEY:-}"
+# Which API format generation uses: openai | anthropic | auto (openai if set, else anthropic).
+LLM_API="${RSI_P1_LLM_API:-auto}"
+if [ "$LLM_API" = "auto" ]; then
+  if [ -n "${RSI_OPENAI_BASE_URL:-}" ] && [ -n "${RSI_OPENAI_MODEL:-}" ]; then LLM_API="openai"; else LLM_API="anthropic"; fi
+fi
+if [ "$LLM_API" = "anthropic" ]; then
+  LLM_BASE="${RSI_ANTHROPIC_BASE_URL:-}"; LLM_MODEL="${RSI_ANTHROPIC_MODEL:-}"
+  LLM_KEY="${RSI_ANTHROPIC_API_KEY:-}"; LLM_KEY_VAR="RSI_ANTHROPIC_API_KEY"
+else
+  LLM_BASE="${RSI_OPENAI_BASE_URL:-}"; LLM_MODEL="${RSI_OPENAI_MODEL:-}"
+  LLM_KEY="${RSI_OPENAI_API_KEY:-}"; LLM_KEY_VAR="RSI_OPENAI_API_KEY"
+fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 R2E="$VENV_DIR/bin/repo2rlenv"
@@ -55,7 +67,8 @@ run_with_timeout() { # minutes cmd...
 # ------------------------------------------------------------------ preflight
 STOP=""
 [ -x "$R2E" ] && [ -x "$HARBOR" ] || STOP="tools not installed in $VENV_DIR; run scripts/phase0_probe.sh first"
-[ -n "$OPENAI_BASE" ] && [ -n "$OPENAI_MODEL" ] || STOP="${STOP:+$STOP; }RSI_OPENAI_BASE_URL / RSI_OPENAI_MODEL unset"
+case "$LLM_API" in openai|anthropic) ;; *) STOP="${STOP:+$STOP; }RSI_P1_LLM_API must be openai, anthropic or auto" ;; esac
+[ -n "$LLM_BASE" ] && [ -n "$LLM_MODEL" ] || STOP="${STOP:+$STOP; }no model endpoint: set RSI_OPENAI_* or RSI_ANTHROPIC_* (base URL and model)"
 if [ "$DRY_RUN" != 1 ]; then
   docker info >/dev/null 2>&1 || STOP="${STOP:+$STOP; }docker not usable"
 fi
@@ -81,8 +94,8 @@ if [ "$FRESH_STAGES" = "auto" ]; then
   then FRESH_STAGES="true"; else FRESH_STAGES="unsupported"; fi
 fi
 
-LLM_ARGS=(--llm "openai/$OPENAI_MODEL" --llm-endpoint "$OPENAI_BASE" --max-spend-usd "$MAX_SPEND_USD")
-[ -n "$OPENAI_KEY" ] && LLM_ARGS+=(--llm-key-env RSI_OPENAI_API_KEY)
+LLM_ARGS=(--llm "$LLM_API/$LLM_MODEL" --llm-endpoint "$LLM_BASE" --max-spend-usd "$MAX_SPEND_USD")
+[ -n "$LLM_KEY" ] && LLM_ARGS+=(--llm-key-env "$LLM_KEY_VAR")
 
 echo "phase1 baseline: repos [$REPOS] pipelines [$PIPELINES] since $SINCE; run dir $RUN_DIR"
 
@@ -111,7 +124,7 @@ for repo in $REPOS; do
       # The endpoint URL is a setting we never print.
       printf 'would run:'
       for arg in "${GEN_CMD[@]}"; do
-        if [ -n "$OPENAI_BASE" ] && [ "$arg" = "$OPENAI_BASE" ]; then printf ' <endpoint>'; else printf ' %q' "$arg"; fi
+        if [ -n "$LLM_BASE" ] && [ "$arg" = "$LLM_BASE" ]; then printf ' <endpoint>'; else printf ' %q' "$arg"; fi
       done
       echo
       continue
@@ -168,7 +181,7 @@ echo "host $(hostname)  $(date '+%Y-%m-%d %H:%M')  commit $GIT_SHA (dirty files:
 echo "repos: $REPOS"
 echo "pipelines: $PIPELINES   limit=$LIMIT since=$SINCE (${SINCE_DAYS}d) fresh_stages=$FRESH_STAGES"
 echo "knobs: gen_timeout=${GEN_TIMEOUT_MIN}min max_spend=$MAX_SPEND_USD controls=$CONTROLS concurrency=$CONCURRENCY force=$FORCE dry_run=$DRY_RUN"
-echo "model: openai/${OPENAI_MODEL:-unset}  url $(isset "$OPENAI_BASE")  key $(isset "$OPENAI_KEY")"
+echo "model: $LLM_API/${LLM_MODEL:-unset}  url $(isset "$LLM_BASE")  key $(isset "$LLM_KEY")  (RSI_P1_LLM_API=${RSI_P1_LLM_API:-auto})"
 echo "disk free: ${FREE_START} GB -> ${FREE_END} GB (stop below ${MIN_FREE_GB} GB)"
 [ -n "$DISK_STOP" ] && echo "!! $DISK_STOP"
 echo "---------------------------------------------------------------"
