@@ -160,7 +160,8 @@ def main() -> int:
         print(f"bootstrap {data.get('repo', boot.parent.parent.name)}: "
               f"turns {data.get('iterations', '?')}  "
               f"build {round(float(data.get('build_time_sec', 0)) / 60, 1)} min  "
-              f"smoke {data.get('smoke_passed', '?')}  verify {data.get('verify_passed', '?')}")
+              f"smoke {data.get('smoke_passed', '?')}  verify {data.get('verify_passed', '?')}  "
+              f"cost est ${round(float(data.get('llm_cost_estimate_usd', 0) or 0), 2)}")
     return 0
 
 

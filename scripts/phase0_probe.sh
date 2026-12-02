@@ -20,10 +20,10 @@ PROBE_IMAGE="${RSI_PROBE_IMAGE:-curlimages/curl:8.11.1}"
 TIMEOUT="${RSI_PROBE_TIMEOUT:-60}"
 MIN_FREE_GB="${RSI_MIN_FREE_GB:-60}"
 
-OPENAI_BASE="${RSI_OPENAI_BASE_URL:-}"      # includes /v1, e.g. http://host:8000/v1
+OPENAI_BASE="${RSI_OPENAI_BASE_URL:-}"      # requests go to <base>/chat/completions
 OPENAI_MODEL="${RSI_OPENAI_MODEL:-}"
 OPENAI_KEY="${RSI_OPENAI_API_KEY:-}"
-ANTHROPIC_BASE="${RSI_ANTHROPIC_BASE_URL:-}" # without /v1, e.g. http://host:8001
+ANTHROPIC_BASE="${RSI_ANTHROPIC_BASE_URL:-}" # requests go to <base>/v1/messages
 ANTHROPIC_MODEL="${RSI_ANTHROPIC_MODEL:-}"
 ANTHROPIC_KEY="${RSI_ANTHROPIC_API_KEY:-}"
 

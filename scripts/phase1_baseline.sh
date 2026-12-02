@@ -20,7 +20,7 @@ LIMIT="${RSI_P1_LIMIT:-30}"
 SINCE_DAYS="${RSI_P1_SINCE_DAYS:-180}"
 FRESH_STAGES="${RSI_P1_FRESH_STAGES:-auto}"     # pr_runtime only: auto | true | false
 GEN_TIMEOUT_MIN="${RSI_P1_GEN_TIMEOUT_MIN:-120}" # per repo x pipeline
-MAX_SPEND_USD="${RSI_P1_MAX_SPEND_USD:-0}"       # 0 = no cap (self-hosted model)
+MAX_SPEND_USD="${RSI_P1_MAX_SPEND_USD:-20}"      # Repo2RLEnv spend cap per generate call; 0 = no cap
 CONTROLS="${RSI_P1_CONTROLS:-1}"                 # 1 = run oracle and nop
 CONCURRENCY="${RSI_P1_CONCURRENCY:-4}"
 FORCE="${RSI_P1_FORCE:-0}"
@@ -29,10 +29,12 @@ MIN_FREE_GB="${RSI_MIN_FREE_GB:-60}"
 VENV_DIR="${RSI_VENV_DIR:-$HOME/.rsi-env/venv}"
 RUN_DIR="${RSI_P1_RUN_DIR:-$HOME/.rsi-env/runs/phase1}"
 
-# Which API format generation uses: openai | anthropic | auto (openai if set, else anthropic).
+# Which API format generation uses: openai | anthropic | auto.
+# auto prefers anthropic when it is configured: the spend cap only works when the model
+# client knows the model's price, and it knows Claude models under the anthropic provider.
 LLM_API="${RSI_P1_LLM_API:-auto}"
 if [ "$LLM_API" = "auto" ]; then
-  if [ -n "${RSI_OPENAI_BASE_URL:-}" ] && [ -n "${RSI_OPENAI_MODEL:-}" ]; then LLM_API="openai"; else LLM_API="anthropic"; fi
+  if [ -n "${RSI_ANTHROPIC_BASE_URL:-}" ] && [ -n "${RSI_ANTHROPIC_MODEL:-}" ]; then LLM_API="anthropic"; else LLM_API="openai"; fi
 fi
 if [ "$LLM_API" = "anthropic" ]; then
   LLM_BASE="${RSI_ANTHROPIC_BASE_URL:-}"; LLM_MODEL="${RSI_ANTHROPIC_MODEL:-}"
